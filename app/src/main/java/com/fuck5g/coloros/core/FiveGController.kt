@@ -155,6 +155,10 @@ object FiveGController {
         return execSu("killall com.android.systemui || pkill -f com.android.systemui") != null
     }
 
+    fun execRootCommand(command: String): Boolean {
+        return execSu(command) != null
+    }
+
     fun querySafeMode(): SafeModeState {
         val paths = listOf(
             "/data/user_de/0/com.android.systemui/${com.fuck5g.coloros.xposed.SystemUIHook.GUARD_FILE_NAME}",

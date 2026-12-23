@@ -2,18 +2,22 @@ package com.fuck5g.coloros.ui
 
 import android.app.StatusBarManager
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.fuck5g.coloros.R
 import com.fuck5g.coloros.core.FiveGController
+import com.fuck5g.coloros.metro.MetroAuto5GManager
 import com.fuck5g.coloros.tile.FiveGTileService
 import com.fuck5g.coloros.xposed.XposedStatus
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.materialswitch.MaterialSwitch
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
@@ -24,10 +28,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvRootStatus: TextView
     private lateinit var tvFiveGStatus: TextView
     private lateinit var tvSafeModeStatus: TextView
+    private lateinit var tvMetroStatus: TextView
     private lateinit var btnToggle5G: MaterialButton
     private lateinit var btnAddTile: MaterialButton
     private lateinit var btnRestartSystemUI: MaterialButton
     private lateinit var btnExitSafeMode: MaterialButton
+    private lateinit var switchMetroAuto5G: MaterialSwitch
+    private lateinit var btnSimEnterMetro: MaterialButton
+    private lateinit var btnSimExitMetro: MaterialButton
 
     private var lastKnown5GEnabled: Boolean = true
 
@@ -39,15 +47,35 @@ class MainActivity : AppCompatActivity() {
         tvRootStatus = findViewById(R.id.tvRootStatus)
         tvFiveGStatus = findViewById(R.id.tvFiveGStatus)
         tvSafeModeStatus = findViewById(R.id.tvSafeModeStatus)
+        tvMetroStatus = findViewById(R.id.tvMetroStatus)
         btnToggle5G = findViewById(R.id.btnToggle5G)
         btnAddTile = findViewById(R.id.btnAddTile)
         btnRestartSystemUI = findViewById(R.id.btnRestartSystemUI)
         btnExitSafeMode = findViewById(R.id.btnExitSafeMode)
+        switchMetroAuto5G = findViewById(R.id.switchMetroAuto5G)
+        btnSimEnterMetro = findViewById(R.id.btnSimEnterMetro)
+        btnSimExitMetro = findViewById(R.id.btnSimExitMetro)
 
         btnToggle5G.setOnClickListener { toggle5G() }
         btnAddTile.setOnClickListener { requestAddTile() }
         btnRestartSystemUI.setOnClickListener { restartSystemUI() }
         btnExitSafeMode.setOnClickListener { exitSafeMode() }
+
+        switchMetroAuto5G.setOnCheckedChangeListener { _, isChecked ->
+            onMetroSwitchChanged(isChecked)
+        }
+        btnSimEnterMetro.setOnClickListener {
+            MetroAuto5GManager.simulateEnterMetro(this) { msg ->
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                refreshStatus()
+            }
+        }
+        btnSimExitMetro.setOnClickListener {
+            MetroAuto5GManager.simulateExitMetro(this) { msg ->
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                refreshStatus()
+            }
+        }
     }
 
     override fun onResume() {
@@ -101,6 +129,51 @@ class MainActivity : AppCompatActivity() {
                     tvSafeModeStatus.text = "安全模式：正常（防闪退保护运行中）"
                     btnExitSafeMode.visibility = View.GONE
                 }
+
+                updateMetroUiState()
+            }
+        }
+    }
+
+    private fun updateMetroUiState() {
+        val enabled = MetroAuto5GManager.isEnabled(this)
+        val listenerGranted = MetroAuto5GManager.isNotificationListenerEnabled(this)
+        val inMetro = MetroAuto5GManager.isInMetro(this)
+        val lastEvent = MetroAuto5GManager.getLastEvent(this)
+
+        switchMetroAuto5G.setOnCheckedChangeListener(null)
+        switchMetroAuto5G.isChecked = enabled
+        switchMetroAuto5G.setOnCheckedChangeListener { _, isChecked ->
+            onMetroSwitchChanged(isChecked)
+        }
+
+        val listenerText = if (listenerGranted) "通知/流体云监听：已授权" else "通知/流体云监听：未授权"
+        val metroStateText = if (inMetro) "当前状态：地铁中" else "当前状态：常规"
+        tvMetroStatus.text = "$listenerText · $metroStateText\n最近事件：$lastEvent"
+    }
+
+    private fun onMetroSwitchChanged(isChecked: Boolean) {
+        MetroAuto5GManager.setEnabled(this, isChecked)
+        if (!isChecked) {
+            updateMetroUiState()
+            return
+        }
+        if (MetroAuto5GManager.isNotificationListenerEnabled(this)) {
+            updateMetroUiState()
+            return
+        }
+        executor.execute {
+            val granted = MetroAuto5GManager.grantNotificationListenerViaRoot(this)
+            runOnUiThread {
+                if (granted && MetroAuto5GManager.isNotificationListenerEnabled(this)) {
+                    Toast.makeText(this, "已自动授予流体云通知监听权限", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "请在系统设置中开启「Fuck5G 流体云地铁监听」通知使用权", Toast.LENGTH_LONG).show()
+                    runCatching {
+                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    }
+                }
+                updateMetroUiState()
             }
         }
     }

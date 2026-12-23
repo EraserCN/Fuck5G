@@ -1,0 +1,1 @@
+-keep class com.fuck5g.coloros.xposed.** { *; }

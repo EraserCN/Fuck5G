@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fuck5G</string>
+    <string name="xposed_description">强制在 ColorOS 16/17 下拉控制中心显示 5G 快捷开关，支持实时切换 5G/4G。</string>
+    <string name="tile_label_5g">5G 开关</string>
+    <string name="tile_status_on">已开启 (5G)</string>
+    <string name="tile_status_off">已关闭 (仅4G)</string>
+    <string name="tile_switching">切换中…</string>
+    <string name="tile_unavailable">未授权</string>
+    <string name="tile_toggle_failed">5G 切换失败，请检查 LSPosed 作用域或 Root 权限</string>
+</resources>

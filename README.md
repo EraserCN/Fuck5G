@@ -12,14 +12,20 @@
 3. **内置快捷磁贴 (`FiveGTileService.kt`)**：
    - 注册标准 Android `TileService`，即使系统 OTA 改动导致原生 5G Tile 类名变化，依然可以在下拉控制中心稳定显示「5G 开关」。
    - 若未激活 LSPosed 的电话服务作用域，会自动回退到 Root (`su -c cmd phone ...`) 模式执行切换。
+4. **地铁流体云自动控 5G (`FluidCloudListenerService.kt` / `MetroAuto5GManager.kt`)**：
+   - 基于系统 `NotificationListenerService` 被动监听 ColorOS 17 流体云（`com.oplus.pantanal.ums` 智慧数据服务、`com.coloros.sceneservice`、`com.oplus.travelengine`、高德/百度地图融合导航等）的地铁报站通知，平时零轮询、不耗电。
+   - **进地铁自动关 5G**：检测到地铁流体云胶囊出现且当前处于 5G 开启状态时，自动切至 4G 并记录由地铁模式触发，同时同步刷新控制中心磁贴。
+   - **出地铁自动开 5G**：地铁胶囊消失并经过 **20 秒防抖延迟**后自动恢复 5G；若进站前 5G 本身已被用户手动关闭，出站时不会强行打开。
+   - 主界面内置 **「模拟进地铁 / 模拟出地铁」** 测试按钮，未在地铁站时也可随时验证完整状态机。
+5. **SystemUI 闪退保护（安全模式）**：
+   - 监测到 SystemUI 60 秒内连续重启 ≥ 4 次或 90 秒内连续未捕获异常 ≥ 2 次时，自动进入安全模式并取消全部 SystemUI Hook；可在 App 主界面一键退出安全模式并恢复。
 
 ## 安装与使用
 
-1. 编译或安装 APK。
-2. 打开 **LSPosed 管理器**，启用 **Fuck5G** 模块，并勾选作用域：
-   - `系统界面` (`com.android.systemui`)
-   - `电话服务` (`com.android.phone`)
-3. 重启手机，下拉控制中心即可看到 **5G 开关**（也可打开 App 点击「一键添加到下拉控制中心」或从控制中心「编辑」中拖入）。
+1. 编译或安装 APK（LSPosed 已配置静态作用域：`com.android.systemui`、`com.android.phone`）。
+2. 打开 **LSPosed 管理器**，启用 **Fuck5G** 模块并重启手机（或使用 App 内「Root 重启 SystemUI」立即查看控制中心效果）。
+3. 下拉控制中心即可看到 **5G 开关**（也可打开 App 点击「一键添加到下拉控制中心」或从控制中心「编辑」中拖入）。
+4. 如需使用 **地铁模式**，在 App 内打开 **「监听流体云：进地铁自动关 5G / 出地铁自动开 5G」** 开关即可（已 Root 设备会自动授予通知监听权限）。
 
 ## 编译说明
 
